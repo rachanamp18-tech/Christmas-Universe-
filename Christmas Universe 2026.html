@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Christmas Universe 2026</title>
+<meta name="claude:search" content="An interactive animated Christmas world with seven places to explore, Santa’s ten-step journey, synthesized carol music and a live event schedule in India time. A snow globe style Christmas experience.">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0);color-scheme:dark}
+*{box-sizing:inherit;margin:0}
+html,body{height:100%}
+body{background:#0c1c3d;color:#f3f7ff;font:15px Nunito,system-ui,sans-serif;display:flex;flex-direction:column}
+header,footer{padding:10px 12px}
+h1{font:700 clamp(22px,5vw,36px) 'Mountains of Christmas',cursive;color:#ffd36b}
+#stage{flex:1;position:relative;min-height:240px}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:pointer}
+#cap{position:absolute;left:12px;right:12px;bottom:10px;background:#081330cc;padding:10px 12px;border-radius:12px}
+.row{display:flex;gap:6px;overflow-x:auto;padding-top:6px}
+button{font:700 13px Nunito,sans-serif;white-space:nowrap;padding:8px 12px;border:1px solid #6d86bd;border-radius:20px;background:transparent;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#b3213a;border-color:#ffd36b}
+button:focus-visible{outline:3px solid #ffd36b}
+</style>
+</head>
+<body>
+<header><h1>Christmas Universe 2026</h1><div id="now" aria-live="polite"></div><div class="row" id="worlds"></div></header>
+<main id="stage"><canvas id="c" aria-label="Animated Christmas scene"></canvas><div id="cap" aria-live="polite"></div></main>
+<footer>
+<div class="row"><button id="go">Start Santa’s journey</button><button id="reveal">Replay midnight reveal</button></div>
+<div class="row"><button id="music" aria-pressed="false">Music</button><button id="wind" aria-pressed="false">Wind</button><button id="fx" aria-pressed="true">Effects</button><button id="mute" aria-pressed="false">Mute all</button></div>
+</footer>
+<script>
+const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
+const W=[
+['North Pole Workshop','Santa checks his list while the elves wrap presents.',['#2b1638','#7a3b4a'],['🎁','🧝','🎅','📜','🧝','🎁']],
+['Christmas Village','Snowy roads, glowing windows and a village celebrating.',['#0b1c46','#35528c'],['🏠','🎄','🏡','⛄','🏠','🎄']],
+['Enchanted Forest','Glowing trees line a path into the snow.',['#04222b','#146058'],['🌲','🌲','🦌','🌲','🦉','🌲']],
+['Christmas Castle','Festive lights around a castle in the snow.',['#1c1650','#5b4a9e'],['🌲','🎄','🏰','🎄','🌲']],
+['Christmas Market','Stalls, lanterns and carollers.',['#3a1426','#a0522d'],['🎪','🍪','🎶','☕','🧸','🎪']],
+['Sky of Wonders','Moonlight, aurora and Santa crossing the sky.',['#020618','#123a5c'],['☁️','✨','☁️']],
+['Christmas Homes','Every home has its own tree, and some have several.',['#10233f','#4a5f86'],['🏠','🎄','🏡','🎄','🎄','🏠']]];
+const J=[[0,'Santa enters his workshop.','🎅'],[0,'He checks the gift list.','📜'],[0,'The elves prepare and wrap presents.','🧝'],[2,'The reindeer get ready.','🦌'],[0,'Gifts are loaded into the sleigh.','🛷'],[0,'Santa boards the sleigh.','🎅'],[5,'The sleigh takes off into the night.','🛷'],[1,'Santa flies over the village.','🛷'],[6,'Gifts arrive at every home.','🎁'],[0,'Santa returns to the North Pole.','🎅']];
+const E=[['12-24T20:15','Workshop opens',0],['12-24T21:00','Reindeer preparation',2],['12-24T22:00','Santa’s flight',5],['12-24T23:00','Gift deliveries',6],['12-24T23:55','Final countdown',1],['12-25T00:00','Christmas is here',1],['12-25T06:00','Christmas morning exploration',2],['12-25T17:00','Lights festival',4],['12-25T21:00','Santa’s final journey',5],['12-25T23:55','Farewell countdown',0],['12-25T23:59','The universe has said goodbye. You can still explore it',1]].map(e=>[Date.parse('2026-'+e[0]+':00+05:30'),e[1],e[2]]);
+let w=1,step=-1,timer,t=0,px=0,party=0,sparks=[],cw,ch;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const snow=Array.from({length:150},()=>[Math.random(),Math.random(),1+Math.random()*2.5]);
+function show(i,text){w=(i+7)%7;$('cap').textContent=text||W[w][0]+': '+W[w][1];[...$('worlds').children].forEach((b,j)=>b.setAttribute('aria-pressed',j==w))}
+W.forEach((x,i)=>{const b=document.createElement('button');b.textContent=x[0];b.onclick=()=>{stop();show(i);chime()};$('worlds').append(b)});
+function stop(){clearInterval(timer);step=-1;$('go').textContent='Start Santa’s journey'}
+function next(){if(++step>9){stop();show(0);return}show(J[step][0],(step+1)+' of 10. '+J[step][1]);chime()}
+$('go').onclick=()=>{if(step>=0){stop();show(w);return}next();$('go').textContent='Stop journey';timer=setInterval(next,4500)};
+function burst(x,y,n){for(let i=0;i<n;i++){const a=Math.random()*7,s=1+Math.random()*3;sparks.push([x,y,Math.cos(a)*s,Math.sin(a)*s,60,Math.random()*360])}}
+function reveal(){stop();show(1,'Merry Christmas!');party=420;chime();setTimeout(chime,500)}
+$('reveal').onclick=reveal;
+function emoji(e,x,y,s){g.font=s+'px serif';g.textAlign='center';g.fillStyle='#fff';g.fillText(e,x,y)}
+function draw(){
+t+=calm?.2:1;const d=devicePixelRatio||1,r=cv.getBoundingClientRect();
+if(cv.width!=Math.round(r.width*d)||cv.height!=Math.round(r.height*d)){cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d)}
+cw=r.width;ch=r.height;g.setTransform(d,0,0,d,0,0);
+const x=W[w],sky=g.createLinearGradient(0,0,0,ch);sky.addColorStop(0,x[2][0]);sky.addColorStop(1,x[2][1]);g.fillStyle=sky;g.fillRect(0,0,cw,ch);
+for(let i=0;i<60;i++){g.globalAlpha=.4+.4*Math.sin(t/30+i);g.fillStyle='#fff';g.fillRect((i*137)%cw,(i*71)%(ch*.6),2,2)}
+g.globalAlpha=1;
+if(w==5||w==2)for(let k=0;k<3;k++){g.strokeStyle=['#4dffb455','#58c8ff44','#c084ff33'][k];g.lineWidth=22;g.beginPath();for(let i=0;i<=cw;i+=12)g.lineTo(i,ch*(.18+k*.08)+Math.sin(i/80+t/50+k)*18);g.stroke()}
+emoji('🌕',cw*.85-px*8,ch*.2,40);
+for(const [off,col,dp] of [[.68,'#9fb4da',10],[.78,'#e8f0ff',20]]){g.fillStyle=col;g.beginPath();g.moveTo(0,ch);for(let i=0;i<=cw+12;i+=12)g.lineTo(i,ch*off+Math.sin((i+px*dp)/90+off*9)*16);g.lineTo(cw,ch);g.fill()}
+const items=x[3],size=Math.min(cw/items.length*.85,90);
+items.forEach((e,i)=>emoji(e,cw*(i+.5)/items.length+px*(i%2?14:24),w==5?ch*.45:ch*.75+(i%2)*14,size));
+for(let i=0;i<24;i++){g.fillStyle=`hsl(${i*55},90%,${55+20*Math.sin(t/15+i)}%)`;g.beginPath();g.arc(cw*i/23,8+Math.sin(i*1.4)*5,4,0,7);g.fill()}
+if(step>=0||w==5){const sx=(t*2.2)%(cw+200)-100,sy=ch*.28+Math.sin(t/25)*20,a=step>=0?J[step][2]:'🛷';
+ if(a=='🛷'){emoji('🛷',sx,sy,44);emoji('🎅',sx,sy-22,30);for(let i=1;i<4;i++)emoji('🦌',sx+i*42,sy-i*4,32)}else emoji(a,cw/2,ch*.45+Math.sin(t/20)*8,80)}
+g.fillStyle='#fff';for(const f of snow){f[1]+=(party?.004:.0015)*f[2]*(calm?.3:1);if(f[1]>1){f[1]=0;f[0]=Math.random()}g.beginPath();g.arc(f[0]*cw+Math.sin(t/40+f[2]*9)*8,f[1]*ch,f[2],0,7);g.fill()}
+if(party){party--;if(party%35==0&&!calm)burst(Math.random()*cw,Math.random()*ch*.5,50);g.font='700 '+Math.min(cw/8,72)+"px 'Mountains of Christmas',cursive";g.textAlign='center';g.fillStyle='#ffd36b';g.fillText('Merry Christmas!',cw/2,ch*.4)}
+sparks=sparks.filter(s=>{s[0]+=s[2];s[1]+=s[3];s[3]+=.04;g.fillStyle=`hsla(${s[5]},95%,65%,${s[4]/60})`;g.fillRect(s[0],s[1],3,3);return --s[4]>0});
+requestAnimationFrame(draw)}
+let down;
+cv.onpointerdown=e=>down=e.offsetX;
+cv.onpointerup=e=>{const m=e.offsetX-down;if(Math.abs(m)>50){stop();show(w+(m<0?1:-1))}else{burst(e.offsetX,e.offsetY,30);chime()}};
+cv.onpointermove=e=>px=e.offsetX/cw-.5;
+addEventListener('keydown',e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(k){stop();show(w+k)}});
+let ac,wg,mt,n=0;const on=id=>$(id).getAttribute('aria-pressed')=='true';
+function audio(){ac=ac||new (window.AudioContext||webkitAudioContext)();ac.resume();return ac}
+function note(f,len,vol){const a=audio(),o=a.createOscillator(),v=a.createGain();o.type='triangle';o.frequency.value=f;v.gain.setValueAtTime(vol,a.currentTime);v.gain.exponentialRampToValueAtTime(.001,a.currentTime+len);o.connect(v).connect(a.destination);o.start();o.stop(a.currentTime+len)}
+function chime(){if(on('fx')&&!on('mute')){note(1319,.6,.08);note(1760,.9,.05)}}
+const tune=[4,4,4,0,4,4,4,0,4,7,0,2,4,0,0,0,5,5,5,5,5,4,4,4,4,2,2,4,2,0,7,0].map((s,i)=>[523.25*2**(s/12),i]);
+const rest=new Set([3,7,11,13,14,15,29,31]);
+function sound(){
+ clearInterval(mt);if(wg)wg.gain.value=0;if(on('mute'))return;
+ if(on('music'))mt=setInterval(()=>{const i=n++%32;if(!rest.has(i))note(tune[i][0],.45,.1)},300);
+ if(on('wind')){if(!wg){const a=audio(),b=a.createBuffer(1,a.sampleRate*2,a.sampleRate),s=a.createBufferSource(),f=a.createBiquadFilter();b.getChannelData(0).forEach((_,i,c)=>c[i]=Math.random()*2-1);s.buffer=b;s.loop=true;f.frequency.value=400;wg=a.createGain();s.connect(f).connect(wg).connect(a.destination);s.start()}audio();wg.gain.value=.08}}
+['music','wind','fx','mute'].forEach(id=>$(id).onclick=()=>{$(id).setAttribute('aria-pressed',!on(id));sound()});
+let last=-2;
+function clock(){const now=Date.now();let i=E.findLastIndex(e=>e[0]<=now);const nx=E[i+1];
+let s=i<0?'Waiting for Christmas Eve':E[i][1];
+if(nx){const q=Math.floor((nx[0]-now)/1000),p=v=>String(v).padStart(2,'0');s+=`. Next event in ${p(Math.floor(q/3600))}:${p(Math.floor(q/60)%60)}:${p(q%60)}`}
+$('now').textContent=s;
+if(i!=last){if(i==5&&last>=0)reveal();else if(step<0)show(i<0?1:E[i][2]);last=i}}
+clock();setInterval(clock,1000);draw();
+</script>
+</body>
+</html>
